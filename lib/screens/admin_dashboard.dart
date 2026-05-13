@@ -7,6 +7,7 @@ import '../services/auth_service.dart';
 import '../models/report.dart';
 import '../models/user.dart';
 import 'history_screen.dart';
+import 'analytics_screen.dart'; // ✅ IMPORT ADDED
 
 class AdminDashboard extends StatefulWidget {
   final UserType? userType;
@@ -53,6 +54,20 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ? Colors.red
             : Colors.blueGrey,
         actions: [
+          // ✅ ANALYTICS ICON ADDED TO APPBAR
+          if (currentType == UserType.mdrrmo)
+            IconButton(
+              icon: const Icon(Icons.bar_chart),
+              tooltip: "View Analytics",
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const AnalyticsScreen(),
+                  ),
+                );
+              },
+            ),
           IconButton(
             icon: const Icon(Icons.history),
             tooltip: "View History",
@@ -73,33 +88,100 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 style: TextStyle(color: Colors.grey, fontSize: 16),
               ),
             )
-          : ListView.builder(
-              itemCount: reports.length,
-              itemBuilder: (context, index) {
-                final report = reports[index];
-                String formattedDate = DateFormat(
-                  'jm',
-                ).format(report.timestamp);
-
-                return Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  elevation: 2,
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: Colors.red[50],
-                      child: const Icon(Icons.warning, color: Colors.red),
+          : Column(
+              children: [
+                // ✅ QUICK SUMMARY SECTION FOR MDRRMO
+                if (currentType == UserType.mdrrmo)
+                  Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: InkWell(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const AnalyticsScreen(),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(15),
+                        decoration: BoxDecoration(
+                          color: Colors.blueGrey[900],
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.analytics, color: Colors.amber),
+                            const SizedBox(width: 15),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    "System Insights",
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Text(
+                                    "Monitoring ${allReports.length} total incidents in Oas",
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(
+                              Icons.arrow_forward_ios,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    title: Text("${report.category} - ${report.eventType}"),
-                    subtitle: Text("${report.barangay} • $formattedDate"),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-                    onTap: () =>
-                        _showReportDetails(context, report, currentType),
                   ),
-                );
-              },
+
+                // THE LIST OF REPORTS
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: reports.length,
+                    itemBuilder: (context, index) {
+                      final report = reports[index];
+                      String formattedDate = DateFormat(
+                        'jm',
+                      ).format(report.timestamp);
+
+                      return Card(
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        elevation: 2,
+                        child: ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: Colors.red[50],
+                            child: const Icon(Icons.warning, color: Colors.red),
+                          ),
+                          title: Text(
+                            "${report.category} - ${report.eventType}",
+                          ),
+                          subtitle: Text("${report.barangay} • $formattedDate"),
+                          trailing: const Icon(
+                            Icons.arrow_forward_ios,
+                            size: 14,
+                          ),
+                          onTap: () =>
+                              _showReportDetails(context, report, currentType),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
     );
   }
@@ -130,7 +212,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ),
             const Divider(),
 
-            // ✅ SHOW THE PHOTO
             const Text(
               "Evidence Photo:",
               style: TextStyle(fontWeight: FontWeight.bold),
@@ -161,7 +242,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ),
             const SizedBox(height: 15),
 
-            // ✅ USER COMMENT SECTION
             if (report.userComment != null &&
                 report.userComment!.isNotEmpty) ...[
               const Text(
@@ -181,7 +261,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
               const SizedBox(height: 10),
             ],
 
-            // ✅ MEDIA ATTACHMENTS (Audio/Video)
             Row(
               children: [
                 if (report.audioPath != null)

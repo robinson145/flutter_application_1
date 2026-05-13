@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:intl/intl.dart'; // ✅ Fixed: For timestamp formatting
+import 'package:intl/intl.dart';
 import '../services/report_service.dart';
 import '../models/user.dart';
 import 'admin_dashboard.dart';
@@ -28,7 +28,6 @@ class _ReportScreenState extends State<ReportScreen> {
 
   final List<String> categories = ['PNP', 'BFP', 'MDRRMO'];
 
-  // ✅ FIX: Dynamic Categories for Oas Municipal Departments
   final Map<String, List<String>> eventCategories = {
     'PNP': [
       'Theft/Stealing',
@@ -209,6 +208,34 @@ class _ReportScreenState extends State<ReportScreen> {
     }
   }
 
+  // ✅ HELPER METHOD FOR SIDEBAR TILES
+  Widget _buildFirstAidTile({
+    required IconData icon,
+    required String title,
+    required String instructions,
+  }) {
+    return ExpansionTile(
+      leading: CircleAvatar(
+        backgroundColor: Colors.red.withOpacity(0.1),
+        child: Icon(icon, color: Colors.red, size: 20),
+      ),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(72, 0, 20, 16),
+          child: Text(
+            instructions,
+            style: TextStyle(
+              color: Colors.grey[800],
+              height: 1.5,
+              fontSize: 14,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -227,6 +254,73 @@ class _ReportScreenState extends State<ReportScreen> {
             ),
           ),
         ],
+      ),
+      // ✅ SIDEBAR (DRAWER) ADDED FOR USERS
+      drawer: Drawer(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            const DrawerHeader(
+              decoration: BoxDecoration(color: Colors.red),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.health_and_safety, color: Colors.white, size: 50),
+                  SizedBox(height: 10),
+                  Text(
+                    "First Aid Guide",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.all(16.0),
+              child: Text(
+                "EMERGENCY INSTRUCTIONS",
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+            _buildFirstAidTile(
+              icon: Icons.personal_injury,
+              title: "Severe Bleeding",
+              instructions:
+                  "1. Apply firm, direct pressure with a clean cloth.\n2. Do not remove the cloth if soaked; add another on top.\n3. Elevate the wound above the heart.",
+            ),
+            _buildFirstAidTile(
+              icon: Icons.air,
+              title: "Choking",
+              instructions:
+                  "1. Stand behind the person and wrap arms around the waist.\n2. Make a fist above the navel.\n3. Perform quick, upward thrusts.",
+            ),
+            _buildFirstAidTile(
+              icon: Icons.local_fire_department,
+              title: "Burns",
+              instructions:
+                  "1. Run cool water over the burn for 10-20 minutes.\n2. Remove jewelry before swelling.\n3. Cover loosely with a sterile bandage.",
+            ),
+            _buildFirstAidTile(
+              icon: Icons.flash_on,
+              title: "Seizures",
+              instructions:
+                  "1. Place the person on their side.\n2. Clear sharp objects away.\n3. Protect the head.\n4. DO NOT put anything in the mouth.",
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: const Text("About Oas Emergency"),
+              onTap: () => Navigator.pop(context),
+            ),
+          ],
+        ),
       ),
       body: _isSubmitting
           ? const Center(child: CircularProgressIndicator())
@@ -276,8 +370,7 @@ class _ReportScreenState extends State<ReportScreen> {
                     onChanged: (val) {
                       setState(() {
                         selectedCategory = val;
-                        selectedEvent =
-                            null; // Reset sub-event when dept changes
+                        selectedEvent = null;
                       });
                     },
                     decoration: const InputDecoration(
