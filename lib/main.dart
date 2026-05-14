@@ -7,6 +7,9 @@ import 'screens/admin_dashboard.dart';
 import 'screens/pnp_dashboard.dart';
 import 'screens/bfp_dashboard.dart';
 import 'screens/heat_index_screen.dart';  // Must match filename exactly
+import 'screens/emergency_tips_screen.dart';
+import 'screens/evacuation_centers_screen.dart';
+
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,7 +39,9 @@ class MyApp extends StatelessWidget {
         '/admin_dashboard': (context) => const AdminDashboard(),
         '/pnp_dashboard': (context) => const PnpDashboard(),
         '/bfp_dashboard': (context) => const BfpDashboard(),
-        '/heat_index': (context) => const HeatIndexScreen(),
+        '/heat_index': (context) => const HeatIndexScreen(), 
+        '/emergency_tips': (context) => const EmergencyTipsScreen(),
+        '/evacuation_centers': (context) => const EvacuationCentersScreen(),
       },
     );
   }

@@ -368,6 +368,58 @@ class _ReportScreenState extends State<ReportScreen> {
                 Navigator.pushNamed(context, '/heat_index');
               },
             ),
+              ListTile(
+  leading: const Icon(Icons.menu_book, color: Colors.green),
+  title: const Text(
+    "Emergency Guide",
+    style: TextStyle(fontWeight: FontWeight.w600),
+  ),
+  subtitle: const Text(
+    "First aid & disaster preparedness",
+    style: TextStyle(fontSize: 12),
+  ),
+  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+  onTap: () {
+    Navigator.pop(context);
+    Navigator.pushNamed(context, '/emergency_tips');
+  },
+),
+            ListTile(
+              leading: const Icon(Icons.menu_book, color: Colors.green),
+              title: const Text(
+                "Emergency Guide",
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                "First aid & disaster preparedness",
+                style: TextStyle(fontSize: 12),
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.pushNamed(context, '/emergency_tips');
+              },
+            ),
+
+            // ✅ EVACUATION CENTERS BUTTON
+            ListTile(
+              leading: const Icon(Icons.location_city, color: Colors.blue),
+              title: const Text(
+                "Evacuation Centers",
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                "Find shelters in Oas, Albay",
+                style: TextStyle(fontSize: 12),
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.pushNamed(context, '/evacuation_centers');
+              },
+            ),
+
+            const Divider(),
 
             const Divider(),
 
@@ -379,6 +431,8 @@ class _ReportScreenState extends State<ReportScreen> {
           ],
         ),
       ),
+
+      
       body: _isSubmitting
           ? const Center(child: CircularProgressIndicator())
           : Padding(
