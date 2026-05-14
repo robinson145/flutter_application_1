@@ -1,65 +1,85 @@
-import '../models/user.dart';
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide User;
+import '../models/user.dart' as app;
 
 class AuthService {
   static final AuthService _instance = AuthService._internal();
   factory AuthService() => _instance;
   AuthService._internal();
 
-  // Mock database for prototype - Used for the panelist demonstration
-  final Map<String, User> _users = {
-    // MDRRMO - Central Command (Super Admin)
-    '09000000000': User(
+  final _supabase = Supabase.instance.client;
+
+  final Map<String, app.User> _users = {
+    'mdrrmo@oas.gov.ph': app.User(
       id: 'admin-1',
       firstName: 'Admin',
       lastName: 'MDRRMO',
       phoneNumber: '09000000000',
       password: 'admin',
-      type: UserType.mdrrmo,
+      type: app.UserType.mdrrmo,
       isVerified: true,
     ),
-    // PNP - Police Responders
-    '09111111111': User(
+    'pnp@oas.gov.ph': app.User(
       id: 'pnp-1',
       firstName: 'PNP',
       lastName: 'Officer',
       phoneNumber: '09111111111',
       password: 'pnp',
-      type: UserType.pnp,
+      type: app.UserType.pnp,
       isVerified: true,
     ),
-    // BFP - Fire Responders
-    '09222222222': User(
+    'bfp@oas.gov.ph': app.User(
       id: 'bfp-1',
       firstName: 'BFP',
       lastName: 'Officer',
       phoneNumber: '09222222222',
       password: 'bfp',
-      type: UserType.bfp,
+      type: app.UserType.bfp,
       isVerified: true,
     ),
-    // Citizen - Robinson Mateo Quinday
-    '09637265724': User(
+    'robinson@email.com': app.User(
       id: 'user-1',
       firstName: 'Robinson',
+      middleName: 'Mateo',
       lastName: 'Quinday',
       phoneNumber: '09637265724',
       password: 'password123',
-      type: UserType.citizen,
+      type: app.UserType.citizen,
       isVerified: false,
     ),
   };
 
-  User? _currentUser;
+  app.User? _currentUser;
+  app.User? get currentUser => _currentUser;
 
-  // Global getter to check who is currently logged in
-  User? get currentUser => _currentUser;
-
-  /// Handles login logic for the prototype flow
-  Future<User?> login(String phone, String password) async {
-    // Artificial delay to simulate server response for the panelists
+  Future<app.User?> login(String email, String password) async {
     await Future.delayed(const Duration(milliseconds: 500));
 
-    final user = _users[phone];
+    try {
+      final response = await _supabase.auth.signInWithPassword(
+        email: email,
+        password: password,
+      );
+
+      if (response.user != null) {
+        final meta = response.user!.userMetadata;
+        _currentUser = app.User(
+          id: response.user!.id,
+          firstName: meta?['first_name'] ?? 'User',
+          middleName: meta?['middle_name'],
+          lastName: meta?['last_name'] ?? '',
+          phoneNumber: meta?['phone'] ?? '',
+          email: email,
+          type: _parseUserType(meta?['user_type']),
+          isVerified: true,
+        );
+        return _currentUser;
+      }
+    } catch (e) {
+      debugPrint('Supabase login failed, using mock: $e');
+    }
+
+    final user = _users[email.toLowerCase().trim()];
     if (user != null && user.password == password) {
       _currentUser = user;
       return user;
@@ -67,14 +87,69 @@ class AuthService {
     return null;
   }
 
-  /// Updates local user data during the session
-  Future<void> updateUserProfile(User updatedUser) async {
-    _users[updatedUser.phoneNumber] = updatedUser;
+  Future<app.User?> register({
+    required String firstName,
+    String? middleName,
+    required String lastName,
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final response = await _supabase.auth.signUp(
+        email: email,
+        password: password,
+        data: {
+          'first_name': firstName,
+          'middle_name': middleName,
+          'last_name': lastName,
+          'user_type': 'citizen',
+        },
+      );
+
+      if (response.user != null) {
+        _currentUser = app.User(
+          id: response.user!.id,
+          firstName: firstName,
+          middleName: middleName,
+          lastName: lastName,
+          email: email,
+          type: app.UserType.citizen,
+          isVerified: false,
+        );
+        return _currentUser;
+      }
+    } catch (e) {
+      debugPrint('Registration error: $e');
+    }
+    return null;
+  }
+
+  Future<void> updateUserProfile(app.User updatedUser) async {
+    if (updatedUser.email != null) {
+      _users[updatedUser.email!] = updatedUser;
+    }
     _currentUser = updatedUser;
   }
 
-  /// Clears the session for the next demo role
   void logout() {
+    try {
+      _supabase.auth.signOut();
+    } catch (e) {
+      debugPrint('Supabase logout error: $e');
+    }
     _currentUser = null;
+  }
+
+  app.UserType _parseUserType(String? type) {
+    switch (type?.toLowerCase()) {
+      case 'mdrrmo':
+        return app.UserType.mdrrmo;
+      case 'pnp':
+        return app.UserType.pnp;
+      case 'bfp':
+        return app.UserType.bfp;
+      default:
+        return app.UserType.citizen;
+    }
   }
 }

@@ -14,7 +14,7 @@ class ReportService {
       senderName: "Juan Dela Cruz",
       senderPhone: "09123456789",
       timestamp: DateTime.now().subtract(const Duration(hours: 2)),
-      imagePath: "", // Empty for mock
+      imagePath: "",
       latitude: 13.2562,
       longitude: 123.4891,
       assignedTo: "bfp",
@@ -47,14 +47,36 @@ class ReportService {
       imagePath: "",
       latitude: 13.2605,
       longitude: 123.4850,
-      assignedTo: null, // This shows as "PENDING"
+      assignedTo: null,
       userComment: "Water level is rising rapidly due to heavy rain.",
     ),
   ];
 
-  Future<Position> getCurrentLocation() async {
-    // ... (keep your existing location logic here)
-    return await Geolocator.getCurrentPosition();
+  Future<Position?> getCurrentLocation() async {
+    try {
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        return null; // GPS disabled, return null instead of crashing
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          return null; // User denied, return null
+        }
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        return null; // Permanently denied, return null
+      }
+
+      return await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+    } catch (e) {
+      return null; // Any error, return null
+    }
   }
 
   Future<void> submitReport({
@@ -64,15 +86,28 @@ class ReportService {
     required String senderName,
     required String senderPhone,
     required String barangay,
+    double? latitude,
+    double? longitude,
     String? userComment,
     String? audioPath,
     String? videoPath,
   }) async {
     try {
-      Position pos = await getCurrentLocation();
+      // Use provided coordinates OR try to get current location
+      double reportLat = latitude ?? 0.0;
+      double reportLng = longitude ?? 0.0;
+
+      // Only try GPS if no coordinates were passed
+      if (latitude == null || longitude == null) {
+        final Position? pos = await getCurrentLocation();
+        if (pos != null) {
+          reportLat = pos.latitude;
+          reportLng = pos.longitude;
+        }
+      }
+
       final directory = await getApplicationDocumentsDirectory();
-      final String fileName =
-          'IMG_${DateTime.now().millisecondsSinceEpoch}.png';
+      final String fileName = 'IMG_${DateTime.now().millisecondsSinceEpoch}.png';
       final File localImage = await imageFile.copy(
         '${directory.path}/$fileName',
       );
@@ -82,8 +117,8 @@ class ReportService {
         category: category,
         eventType: eventType,
         imagePath: localImage.path,
-        latitude: pos.latitude,
-        longitude: pos.longitude,
+        latitude: reportLat,
+        longitude: reportLng,
         timestamp: DateTime.now(),
         senderName: senderName,
         senderPhone: senderPhone,

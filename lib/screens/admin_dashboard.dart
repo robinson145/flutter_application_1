@@ -1,4 +1,4 @@
-import 'dart:io'; // Needed for File()
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:intl/intl.dart';
@@ -7,7 +7,7 @@ import '../services/auth_service.dart';
 import '../models/report.dart';
 import '../models/user.dart';
 import 'history_screen.dart';
-import 'analytics_screen.dart'; // ✅ IMPORT ADDED
+import 'analytics_screen.dart';
 
 class AdminDashboard extends StatefulWidget {
   final UserType? userType;
@@ -54,7 +54,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ? Colors.red
             : Colors.blueGrey,
         actions: [
-          // ✅ ANALYTICS ICON ADDED TO APPBAR
           if (currentType == UserType.mdrrmo)
             IconButton(
               icon: const Icon(Icons.bar_chart),
@@ -90,7 +89,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
             )
           : Column(
               children: [
-                // ✅ QUICK SUMMARY SECTION FOR MDRRMO
                 if (currentType == UserType.mdrrmo)
                   Padding(
                     padding: const EdgeInsets.all(12.0),
@@ -145,7 +143,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     ),
                   ),
 
-                // THE LIST OF REPORTS
                 Expanded(
                   child: ListView.builder(
                     itemCount: reports.length,
@@ -170,9 +167,27 @@ class _AdminDashboardState extends State<AdminDashboard> {
                             "${report.category} - ${report.eventType}",
                           ),
                           subtitle: Text("${report.barangay} • $formattedDate"),
-                          trailing: const Icon(
-                            Icons.arrow_forward_ios,
-                            size: 14,
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (report.videoPath != null)
+                                const Icon(Icons.videocam, color: Colors.blue, size: 18),
+                              if (report.audioPath != null)
+                                const Padding(
+                                  padding: EdgeInsets.only(left: 4),
+                                  child: Icon(Icons.mic, color: Colors.orange, size: 18),
+                                ),
+                              if (report.userComment != null && report.userComment!.isNotEmpty)
+                                const Padding(
+                                  padding: EdgeInsets.only(left: 4),
+                                  child: Icon(Icons.comment, color: Colors.green, size: 18),
+                                ),
+                              const SizedBox(width: 8),
+                              const Icon(
+                                Icons.arrow_forward_ios,
+                                size: 14,
+                              ),
+                            ],
                           ),
                           onTap: () =>
                               _showReportDetails(context, report, currentType),
@@ -198,7 +213,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.8,
+        initialChildSize: 0.85,
         minChildSize: 0.5,
         maxChildSize: 0.95,
         expand: false,
@@ -212,6 +227,39 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ),
             const Divider(),
 
+            // MULTIMEDIA INDICATORS
+            Wrap(
+              spacing: 8,
+              children: [
+                if (report.imagePath.isNotEmpty)
+                  Chip(
+                    avatar: const Icon(Icons.image, size: 16),
+                    label: const Text("Photo"),
+                    backgroundColor: Colors.red[50],
+                  ),
+                if (report.videoPath != null)
+                  const Chip(
+                    avatar: Icon(Icons.videocam, size: 16, color: Colors.blue),
+                    label: Text("Video"),
+                    backgroundColor: Color(0xFFE3F2FD),
+                  ),
+                if (report.audioPath != null)
+                  const Chip(
+                    avatar: Icon(Icons.mic, size: 16, color: Colors.orange),
+                    label: Text("Audio"),
+                    backgroundColor: Color(0xFFFFF3E0),
+                  ),
+                if (report.userComment != null && report.userComment!.isNotEmpty)
+                  const Chip(
+                    avatar: Icon(Icons.comment, size: 16, color: Colors.green),
+                    label: Text("Text"),
+                    backgroundColor: Color(0xFFE8F5E9),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 15),
+
+            // EVIDENCE PHOTO
             const Text(
               "Evidence Photo:",
               style: TextStyle(fontWeight: FontWeight.bold),
@@ -242,42 +290,150 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ),
             const SizedBox(height: 15),
 
-            if (report.userComment != null &&
-                report.userComment!.isNotEmpty) ...[
+            // VIDEO PLAYER PLACEHOLDER
+            if (report.videoPath != null) ...[
               const Text(
-                "User Comment:",
+                "Video Evidence:",
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
+              const SizedBox(height: 8),
               Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                margin: const EdgeInsets.symmetric(vertical: 5),
+                height: 200,
                 decoration: BoxDecoration(
-                  color: Colors.blueGrey[50],
-                  borderRadius: BorderRadius.circular(8),
+                  color: Colors.black,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Text("${report.userComment}"),
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.play_circle_fill, color: Colors.white, size: 60),
+                      const SizedBox(height: 8),
+                      Text(
+                        "Video: ${report.videoPath!.split('/').last}",
+                        style: const TextStyle(color: Colors.white70, fontSize: 12),
+                      ),
+                      const SizedBox(height: 8),
+                      ElevatedButton.icon(
+                        onPressed: () => _openFile(report.videoPath!),
+                        icon: const Icon(Icons.open_in_new),
+                        label: const Text("Open Video"),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 15),
             ],
 
-            Row(
-              children: [
-                if (report.audioPath != null)
-                  const Padding(
-                    padding: EdgeInsets.only(right: 8),
-                    child: Chip(
-                      avatar: Icon(Icons.mic, size: 16),
-                      label: Text("Audio Clip"),
+            // AUDIO PLAYER PLACEHOLDER
+            if (report.audioPath != null) ...[
+              const Text(
+                "Audio Evidence:",
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.orange[50],
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.orange.shade200),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.mic, color: Colors.orange, size: 40),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "Audio: ${report.audioPath!.split('/').last}",
+                            style: const TextStyle(fontSize: 12),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          const LinearProgressIndicator(
+                            value: 0,
+                            backgroundColor: Colors.white,
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.play_arrow, color: Colors.orange),
+                      onPressed: () => _openFile(report.audioPath!),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 15),
+            ],
+
+            // TEXT COMMENT
+            if (report.userComment != null && report.userComment!.isNotEmpty) ...[
+              const Text(
+                "Text Description:",
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.green[50],
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.green.shade200),
+                ),
+                child: Text(
+                  report.userComment!,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 15),
+            ],
+
+            // GPS COORDINATES
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.blue[50],
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.blue.shade200),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.location_on, color: Colors.blue.shade700),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          "GPS Coordinates",
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                        ),
+                        Text(
+                          "Lat: ${report.latitude.toStringAsFixed(6)}, Lng: ${report.longitude.toStringAsFixed(6)}",
+                          style: TextStyle(fontSize: 12, color: Colors.blue.shade800),
+                        ),
+                      ],
                     ),
                   ),
-                if (report.videoPath != null)
-                  const Chip(
-                    avatar: Icon(Icons.videocam, size: 16),
-                    label: Text("Video Clip"),
+                  TextButton.icon(
+                    onPressed: () => _openMap(report.latitude, report.longitude),
+                    icon: const Icon(Icons.map, size: 16),
+                    label: const Text("Map"),
                   ),
-              ],
+                ],
+              ),
             ),
+            const SizedBox(height: 15),
+
             const Divider(),
 
             _detailRow("Reporter", report.senderName),
@@ -390,5 +546,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
     if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
       throw Exception('Could not launch map');
     }
+  }
+
+  Future<void> _openFile(String filePath) async {
+    // Placeholder for opening video/audio files
+    // You can integrate video_player or audioplayers package here
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("Opening: ${filePath.split('/').last}")),
+    );
   }
 }

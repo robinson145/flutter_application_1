@@ -14,14 +14,14 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _authService = AuthService();
   bool _isLoading = false;
 
   @override
   void dispose() {
-    _phoneController.dispose();
+    _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -30,7 +30,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
 
     final user = await _authService.login(
-      _phoneController.text.trim(),
+      _emailController.text.trim(),
       _passwordController.text.trim(),
     );
 
@@ -39,17 +39,14 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = false);
 
     if (user != null) {
-      // ✅ UMBRELLA CHECK: If user is any type of Admin (MDRRMO, PNP, BFP)
       if (user.type != UserType.citizen) {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) =>
-                AdminDashboard(userType: user.type), // ✅ Pass the specific type
+            builder: (_) => AdminDashboard(userType: user.type),
           ),
         );
       } else {
-        // If they are a citizen, go to verification/report flow
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (_) => const UserVerificationScreen()),
@@ -57,7 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Invalid phone number or password')),
+        const SnackBar(content: Text('Invalid email or password')),
       );
     }
   }
@@ -69,7 +66,6 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Padding(
           padding: const EdgeInsets.all(24.0),
           child: SingleChildScrollView(
-            // Added scroll view to prevent overflow on small screens
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,9 +86,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 40),
                 CustomTextField(
-                  label: 'Phone Number',
-                  keyboardType: TextInputType.phone,
-                  controller: _phoneController,
+                  label: 'Email Address',
+                  keyboardType: TextInputType.emailAddress,
+                  controller: _emailController,
                 ),
                 const SizedBox(height: 16),
                 CustomTextField(
@@ -107,6 +103,16 @@ class _LoginScreenState extends State<LoginScreen> {
                   isLoading: _isLoading,
                 ),
                 const SizedBox(height: 20),
+                Center(
+                  child: TextButton(
+                    onPressed: () => Navigator.pushNamed(context, '/register'),
+                    child: const Text(
+                      "Don't have an account? Register",
+                      style: TextStyle(color: Colors.red),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
                 const Center(
                   child: Column(
                     children: [
@@ -119,15 +125,19 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       Text(
-                        'Citizen: 09637265724 / password123',
+                        'Citizen: robinson@email.com / password123',
                         style: TextStyle(color: Colors.grey, fontSize: 11),
                       ),
                       Text(
-                        'MDRRMO: 09000000000 / admin',
+                        'MDRRMO: mdrrmo@oas.gov.ph / admin',
                         style: TextStyle(color: Colors.grey, fontSize: 11),
                       ),
                       Text(
-                        'PNP: 09111111111 / pnp',
+                        'PNP: pnp@oas.gov.ph / pnp',
+                        style: TextStyle(color: Colors.grey, fontSize: 11),
+                      ),
+                      Text(
+                        'BFP: bfp@oas.gov.ph / bfp',
                         style: TextStyle(color: Colors.grey, fontSize: 11),
                       ),
                     ],

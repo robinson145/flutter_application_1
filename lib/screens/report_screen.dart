@@ -1,10 +1,11 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:intl/intl.dart';
+import 'package:geolocator/geolocator.dart';
 import '../services/report_service.dart';
 import '../models/user.dart';
 import 'admin_dashboard.dart';
+
 
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key});
@@ -24,7 +25,17 @@ class _ReportScreenState extends State<ReportScreen> {
   String? selectedEvent;
   String? selectedBarangay;
   File? _image;
+  File? _video;
+  File? _audio;
   bool _isSubmitting = false;
+
+  // Text comment controller
+  final TextEditingController _commentController = TextEditingController();
+
+  // Location
+  double? _latitude;
+  double? _longitude;
+  bool _locationError = false;
 
   final List<String> categories = ['PNP', 'BFP', 'MDRRMO'];
 
@@ -55,65 +66,65 @@ class _ReportScreenState extends State<ReportScreen> {
   };
 
   final List<String> oasBarangays = [
-    'Badbad',
-    'Badian',
-    'Bagsa',
-    'Bagumbayan',
-    'Balogo',
-    'Banao',
-    'Bangiawon',
-    'Bogtong',
-    'Bongoran',
-    'Busac',
-    'Cadawag',
-    'Cagmanaba',
-    'Calaguimit',
-    'Calpi',
-    'Calzada',
-    'Camagong',
-    'Casinagan',
-    'Centro Poblacion',
-    'Coliat',
-    'Del Rosario',
-    'Gumabao',
-    'Ilaor Norte',
-    'Ilaor Sur',
-    'Iraya Norte',
-    'Iraya Sur',
-    'Manga',
-    'Maporong',
-    'Maramba',
-    'Matambo',
-    'Mayag',
-    'Mayao',
-    'Moroponros',
-    'Nagas',
-    'Obaliw-Rinas',
-    'Pistola',
-    'Ramay',
-    'Rizal',
-    'Saban',
-    'San Agustin',
-    'San Antonio',
-    'San Isidro',
-    'San Jose',
-    'San Juan',
-    'San Miguel',
-    'San Pascual',
-    'San Ramon',
-    'San Vicente',
-    'Tablon',
-    'Talisay',
-    'Talongog',
-    'Tapel',
-    'Tobgon',
-    'Tobog',
+    'Badbad', 'Badian', 'Bagsa', 'Bagumbayan', 'Balogo', 'Banao', 'Bangiawon',
+    'Bogtong', 'Bongoran', 'Busac', 'Cadawag', 'Cagmanaba', 'Calaguimit',
+    'Calpi', 'Calzada', 'Camagong', 'Casinagan', 'Centro Poblacion', 'Coliat',
+    'Del Rosario', 'Gumabao', 'Ilaor Norte', 'Ilaor Sur', 'Iraya Norte',
+    'Iraya Sur', 'Manga', 'Maporong', 'Maramba', 'Matambo', 'Mayag', 'Mayao',
+    'Moroponros', 'Nagas', 'Obaliw-Rinas', 'Pistola', 'Ramay', 'Rizal',
+    'Saban', 'San Agustin', 'San Antonio', 'San Isidro', 'San Jose',
+    'San Juan', 'San Miguel', 'San Pascual', 'San Ramon', 'San Vicente',
+    'Tablon', 'Talisay', 'Talongog', 'Tapel', 'Tobgon', 'Tobog',
   ];
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _showTermsDialog());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showTermsDialog();
+      _getCurrentLocation();
+    });
+  }
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _getCurrentLocation() async {
+    try {
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        setState(() => _locationError = true);
+        return;
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          setState(() => _locationError = true);
+          return;
+        }
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        setState(() => _locationError = true);
+        return;
+      }
+
+      final position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+      setState(() {
+        _latitude = position.latitude;
+        _longitude = position.longitude;
+        _locationError = false;
+      });
+    } catch (e) {
+      setState(() => _locationError = true);
+    }
   }
 
   void _showTermsDialog() {
@@ -161,6 +172,23 @@ class _ReportScreenState extends State<ReportScreen> {
     }
   }
 
+  Future<void> _pickVideo(ImageSource source) async {
+    final pickedFile = await ImagePicker().pickVideo(source: source);
+    if (pickedFile != null) {
+      setState(() => _video = File(pickedFile.path));
+    }
+  }
+
+  Future<void> _pickAudio() async {
+    // Note: For audio, you would typically use file_picker or record package
+    // This is a placeholder using file_picker logic
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Audio recording coming soon. Use text comment for now.'),
+      ),
+    );
+  }
+
   void _sendReport() async {
     if (selectedCategory == null ||
         selectedEvent == null ||
@@ -184,6 +212,13 @@ class _ReportScreenState extends State<ReportScreen> {
         senderName: userName,
         senderPhone: userPhone,
         barangay: selectedBarangay!,
+        latitude: _latitude,
+        longitude: _longitude,
+        userComment: _commentController.text.trim().isNotEmpty
+            ? _commentController.text.trim()
+            : null,
+        audioPath: _audio?.path,
+        videoPath: _video?.path,
       );
 
       if (mounted) {
@@ -195,6 +230,9 @@ class _ReportScreenState extends State<ReportScreen> {
           selectedEvent = null;
           selectedBarangay = null;
           _image = null;
+          _video = null;
+          _audio = null;
+          _commentController.clear();
           _isSubmitting = false;
         });
       }
@@ -208,7 +246,6 @@ class _ReportScreenState extends State<ReportScreen> {
     }
   }
 
-  // ✅ HELPER METHOD FOR SIDEBAR TILES
   Widget _buildFirstAidTile({
     required IconData icon,
     required String title,
@@ -255,7 +292,6 @@ class _ReportScreenState extends State<ReportScreen> {
           ),
         ],
       ),
-      // ✅ SIDEBAR (DRAWER) ADDED FOR USERS
       drawer: Drawer(
         child: ListView(
           padding: EdgeInsets.zero,
@@ -314,6 +350,27 @@ class _ReportScreenState extends State<ReportScreen> {
                   "1. Place the person on their side.\n2. Clear sharp objects away.\n3. Protect the head.\n4. DO NOT put anything in the mouth.",
             ),
             const Divider(),
+
+            // ✅ HEAT INDEX BUTTON ADDED HERE
+            ListTile(
+              leading: const Icon(Icons.thermostat, color: Colors.deepOrange),
+              title: const Text(
+                "Heat Index Monitor",
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                "Check Oas weather & heat levels",
+                style: TextStyle(fontSize: 12),
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: () {
+                Navigator.pop(context); // Close drawer first
+                Navigator.pushNamed(context, '/heat_index');
+              },
+            ),
+
+            const Divider(),
+
             ListTile(
               leading: const Icon(Icons.info_outline),
               title: const Text("About Oas Emergency"),
@@ -345,7 +402,7 @@ class _ReportScreenState extends State<ReportScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                  // 1. BARANGAY SELECTION
+                  // BARANGAY SELECTION
                   DropdownButtonFormField<String>(
                     value: selectedBarangay,
                     hint: const Text("Select your Barangay"),
@@ -360,7 +417,7 @@ class _ReportScreenState extends State<ReportScreen> {
                   ),
                   const SizedBox(height: 15),
 
-                  // 2. DEPARTMENT SELECTION
+                  // DEPARTMENT SELECTION
                   DropdownButtonFormField<String>(
                     value: selectedCategory,
                     hint: const Text("Select Department"),
@@ -380,7 +437,7 @@ class _ReportScreenState extends State<ReportScreen> {
                   ),
                   const SizedBox(height: 15),
 
-                  // 3. DYNAMIC EVENT TYPE SELECTION
+                  // EVENT TYPE SELECTION
                   DropdownButtonFormField<String>(
                     value: selectedEvent,
                     hint: const Text("Select Event Type"),
@@ -401,57 +458,233 @@ class _ReportScreenState extends State<ReportScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                  // IMAGE PREVIEW AREA
+                  // MULTIMEDIA SECTION
                   Container(
-                    height: 200,
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.grey[200],
-                      border: Border.all(color: Colors.grey),
+                      color: Colors.grey[100],
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.grey[300]!),
                     ),
-                    child: _image == null
-                        ? const Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.camera_alt,
-                                size: 50,
-                                color: Colors.grey,
-                              ),
-                              Text(
-                                "Take/Attach Evidence Photo",
-                                style: TextStyle(color: Colors.grey),
-                              ),
-                            ],
-                          )
-                        : ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: Image.file(_image!, fit: BoxFit.cover),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          "MULTIMEDIA EVIDENCE",
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            letterSpacing: 1.2,
                           ),
-                  ),
-                  const SizedBox(height: 15),
+                        ),
+                        const SizedBox(height: 12),
 
-                  // CAMERA & GALLERY BUTTONS
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () => _pickImage(ImageSource.camera),
-                          icon: const Icon(Icons.camera),
-                          label: const Text("Camera"),
+                        // PHOTO SECTION
+                        Container(
+                          height: 200,
+                          decoration: BoxDecoration(
+                            color: Colors.grey[200],
+                            border: Border.all(color: Colors.grey),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: _image == null
+                              ? const Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.camera_alt,
+                                      size: 50,
+                                      color: Colors.grey,
+                                    ),
+                                    Text(
+                                      "Take/Attach Evidence Photo",
+                                      style: TextStyle(color: Colors.grey),
+                                    ),
+                                  ],
+                                )
+                              : ClipRRect(
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Image.file(_image!, fit: BoxFit.cover),
+                                ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () => _pickImage(ImageSource.gallery),
-                          icon: const Icon(Icons.photo_library),
-                          label: const Text("Gallery"),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: () => _pickImage(ImageSource.camera),
+                                icon: const Icon(Icons.camera),
+                                label: const Text("Camera"),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: () => _pickImage(ImageSource.gallery),
+                                icon: const Icon(Icons.photo_library),
+                                label: const Text("Gallery"),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 16),
+
+                        // VIDEO SECTION
+                        if (_video != null)
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.blue[50],
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.videocam, color: Colors.blue),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    "Video: ${_video!.path.split('/').last}",
+                                    style: const TextStyle(fontSize: 12),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.close, color: Colors.red),
+                                  onPressed: () => setState(() => _video = null),
+                                ),
+                              ],
+                            ),
+                          ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: () => _pickVideo(ImageSource.camera),
+                                icon: const Icon(Icons.videocam),
+                                label: const Text("Record Video"),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.blue[700],
+                                  foregroundColor: Colors.white,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: () => _pickVideo(ImageSource.gallery),
+                                icon: const Icon(Icons.video_library),
+                                label: const Text("Pick Video"),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.blue[700],
+                                  foregroundColor: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+
+                        // AUDIO SECTION
+                        if (_audio != null)
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.orange[50],
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.mic, color: Colors.orange),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    "Audio: ${_audio!.path.split('/').last}",
+                                    style: const TextStyle(fontSize: 12),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.close, color: Colors.red),
+                                  onPressed: () => setState(() => _audio = null),
+                                ),
+                              ],
+                            ),
+                          ),
+                        const SizedBox(height: 8),
+                        ElevatedButton.icon(
+                          onPressed: _pickAudio,
+                          icon: const Icon(Icons.mic),
+                          label: const Text("Record Audio"),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.orange[700],
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(double.infinity, 44),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        // TEXT COMMENT SECTION
+                        TextField(
+                          controller: _commentController,
+                          maxLines: 3,
+                          maxLength: 500,
+                          decoration: const InputDecoration(
+                            hintText: "Describe the emergency situation (optional)",
+                            labelText: "Text Description",
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.comment),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 20),
+
+                  // LOCATION STATUS
+                  if (_locationError)
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.orange[50],
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.orange),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.location_off, color: Colors.orange),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              "GPS location unavailable. Report will use barangay location only.",
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (_latitude != null && _longitude != null)
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.green[50],
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.green),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.location_on, color: Colors.green),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              "GPS captured: ${_latitude!.toStringAsFixed(4)}, ${_longitude!.toStringAsFixed(4)}",
+                              style: TextStyle(fontSize: 12, color: Colors.green[800]),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 20),
 
                   // SUBMIT BUTTON
                   SizedBox(

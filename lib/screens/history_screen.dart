@@ -162,7 +162,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               size: 20,
                             ),
                           ),
-                          title: Text("${report.eventType}"),
+                          title: Text(report.eventType),
                           subtitle: Text(
                             "${report.barangay}\n$formattedDate at $formattedTime",
                           ),
